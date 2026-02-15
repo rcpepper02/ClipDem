@@ -26,11 +26,11 @@ class InPayload(BaseModel):
 def upload(file: UploadFile = File(...)):
     demo_id = str(uuid.uuid4())
     save_path = UPLOAD_DIR / f"{demo_id}.dem"
+
     payload = {
         "demo_id": demo_id,
         "path": str(save_path)
     }
-
 
     try:
         with open(file.filename, "wb") as f:
@@ -41,6 +41,8 @@ def upload(file: UploadFile = File(...)):
     finally:
         file.file.close()
 
+    p = Path(file.filename)
+    p.rename(save_path)
     r.lpush("QUEUE_KEY", str(save_path))
 
     return {"message": "Uploaded successfully", "demo_id": demo_id}
