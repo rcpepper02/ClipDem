@@ -7,7 +7,7 @@ import json
 import uuid
 from pathlib import Path
 
-r = redis.Redis(host='localhost', port=6379, decode_responses=True)
+r = redis.Redis(host='localhost', port=6379, db = 0, decode_responses=True)
 
 app = FastAPI()
 
@@ -33,7 +33,7 @@ def upload(file: UploadFile = File(...)):
     }
 
     try:
-        with open(file.filename, "wb") as f:
+        with open(save_path, "wb") as f:
             while contents := file.file.read(1024 * 1024):
                 f.write(contents)
     except Exception:
@@ -41,10 +41,8 @@ def upload(file: UploadFile = File(...)):
     finally:
         file.file.close()
 
-    p = Path(file.filename)
-    p.rename(save_path)
-    r.lpush("QUEUE_KEY", str(save_path))
-
+    r.lpush(QUEUE_KEY, str(save_path.resolve()))
+    print(r.lrange("QUEUE_KEY", 0, -1))
     return {"message": "Uploaded successfully", "demo_id": demo_id}
 
 @app.post("/ingest")
